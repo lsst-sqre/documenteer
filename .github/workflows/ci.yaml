@@ -250,14 +250,13 @@ jobs:
 
       # Only publish for tagged releases and pull requests from ticket branches
       # in the same repository. This avoids edition clutter and failures when a
-      # PR (fork, dependabot) doesn't have access to the DOCVERSE_TOKEN secret.
+      # fork PR doesn't get the GitHub OIDC token the upload authenticates with.
       - name: Upload to Docverse
-        uses: lsst-sqre/docverse-upload@v1
+        uses: lsst-sqre/docverse-upload@v2
         with:
           org: rubin
           project: documenteer
           dir: docs/_build/html
-          token: ${{ secrets.DOCVERSE_TOKEN }}
           github-token: ${{ github.token }}
           comment-on-pr: 'true'
         if: >
