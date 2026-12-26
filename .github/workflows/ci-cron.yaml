@@ -20,16 +20,18 @@ jobs:
           cache: 'npm'
           node-version-file: '.nvmrc'
 
-      - name: Authenticate GitHub Packages
+      # The token is only needed to download packages, so it is removed
+      # again before the steps that run the installed packages.
+      - name: Install npm packages
         run: |
           echo "//npm.pkg.github.com/:_authToken=${NPM_PKG_TOKEN}" > ~/.npmrc
+          npm ci --ignore-scripts
+          rm ~/.npmrc
         env:
           NPM_PKG_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: npm ci and build
-        run: |
-          npm ci
-          npm run build
+      - name: Build the web assets
+        run: npm run build
 
       - name: Install uv
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
@@ -82,16 +84,18 @@ jobs:
         with:
           node-version-file: '.nvmrc'
 
-      - name: Authenticate GitHub Packages
+      # The token is only needed to download packages, so it is removed
+      # again before the steps that run the installed packages.
+      - name: Install npm packages
         run: |
           echo "//npm.pkg.github.com/:_authToken=${NPM_PKG_TOKEN}" > ~/.npmrc
+          npm ci --ignore-scripts
+          rm ~/.npmrc
         env:
           NPM_PKG_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: npm ci and build
-        run: |
-          npm ci
-          npm run build
+      - name: Build the web assets
+        run: npm run build
 
       - name: Setup Graphviz
         uses: ts-graphviz/setup-graphviz@6005aebc0168bb7f1c4b55f1e611648e57fb15d0 # v2.0.3
@@ -163,16 +167,18 @@ jobs:
           cache: 'npm'
           node-version-file: '.nvmrc'
 
-      - name: Authenticate GitHub Packages
+      # The token is only needed to download packages, so it is removed
+      # again before the steps that run the installed packages.
+      - name: Install npm packages
         run: |
           echo "//npm.pkg.github.com/:_authToken=${NPM_PKG_TOKEN}" > ~/.npmrc
+          npm ci --ignore-scripts
+          rm ~/.npmrc
         env:
           NPM_PKG_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: npm ci and build
-        run: |
-          npm ci
-          npm run build
+      - name: Build the web assets
+        run: npm run build
 
       - name: Setup Graphviz
         uses: ts-graphviz/setup-graphviz@6005aebc0168bb7f1c4b55f1e611648e57fb15d0 # v2.0.3
@@ -231,16 +237,18 @@ jobs:
         with:
           node-version-file: '.nvmrc'
 
-      - name: Authenticate GitHub Packages
+      # The token is only needed to download packages, so it is removed
+      # again before the steps that run the installed packages.
+      - name: Install npm packages
         run: |
           echo "//npm.pkg.github.com/:_authToken=${NPM_PKG_TOKEN}" > ~/.npmrc
+          npm ci --ignore-scripts
+          rm ~/.npmrc
         env:
           NPM_PKG_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: npm ci and build
-        run: |
-          npm ci
-          npm run build
+      - name: Build the web assets
+        run: npm run build
 
       - name: Build and publish
         uses: lsst-sqre/build-and-publish-to-pypi@9918fc2efa968fb7682bf4b60b6484929e411be6 # v3.0.5
