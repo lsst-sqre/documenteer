@@ -9,11 +9,23 @@ name: Periodic CI
     - cron: "0 12 * * 1"
   workflow_dispatch: {}
 
+# Jobs get a read-only token by default. A job that needs more declares it.
+# The jobs that run `npm ci` add packages: read, which lets the token download
+# @lsst-sqre/rubin-style-dictionary from GitHub Packages.
+permissions:
+  contents: read
+
 jobs:
   lint:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -53,6 +65,9 @@ jobs:
 
   test:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
 
     strategy:
       # Let every cell finish so one broken Python x Sphinx combination
@@ -79,6 +94,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0 # full history for setuptools_scm
+          persist-credentials: false
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -112,9 +128,12 @@ jobs:
       - name: Run nox
         run: >
           uv run --only-group=nox nox
-          -s "test-${{ matrix.python-version }}(sphinx='${{ matrix.sphinx-version }}')"
-          "typing-${{ matrix.python-version }}(sphinx='${{ matrix.sphinx-version }}')"
-          "demo-${{ matrix.python-version }}(sphinx='${{ matrix.sphinx-version }}')"
+          -s "test-${MATRIX_PYTHON}(sphinx='${MATRIX_SPHINX}')"
+          "typing-${MATRIX_PYTHON}(sphinx='${MATRIX_SPHINX}')"
+          "demo-${MATRIX_PYTHON}(sphinx='${MATRIX_SPHINX}')"
+        env:
+          MATRIX_PYTHON: ${{ matrix.python-version }}
+          MATRIX_SPHINX: ${{ matrix.sphinx-version }}
 
       # Stage the demo technote builds into a flat layout so reviewers get
       # demo-artifact/<name>/index.html instead of digging through _build/html.
@@ -156,11 +175,15 @@ jobs:
 
   docs:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0 # full history for setuptools_scm
+          persist-credentials: false
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -210,6 +233,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Install uv
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
@@ -227,11 +252,15 @@ jobs:
 
   pypi:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0 # full history for setuptools_scm
+          persist-credentials: false
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -250,10 +279,13 @@ jobs:
       - name: Build the web assets
         run: npm run build
 
-      - name: Build and publish
-        uses: lsst-sqre/build-and-publish-to-pypi@9918fc2efa968fb7682bf4b60b6484929e411be6 # v3.0.5
+      - name: Install uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
-          upload: false
+          enable-cache: false
+
+      - name: Build the package
+        run: uv build --no-sources
 
       - name: Report status
         if: failure()
