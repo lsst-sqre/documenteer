@@ -6,6 +6,8 @@ updates:
       interval: "monthly"
       time: "03:00"
       timezone: "America/New_York"
+    cooldown:
+      default-days: 7
     reviewers:
       - "jonathansick"
     groups:
@@ -19,6 +21,8 @@ updates:
       interval: "monthly"
       time: "03:00"
       timezone: "America/New_York"
+    cooldown:
+      default-days: 7
     reviewers:
       - "jonathansick"
     groups:
@@ -31,6 +35,8 @@ updates:
       interval: "monthly"
       time: "03:00"
       timezone: "America/New_York"
+    cooldown:
+      default-days: 7
     groups:
       npm:
         patterns:
