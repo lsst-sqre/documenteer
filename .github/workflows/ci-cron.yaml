@@ -284,8 +284,12 @@ jobs:
         with:
           enable-cache: false
 
+      # The same build as in the test-package job of ci.yaml.
       - name: Build the package
-        run: uv build --no-sources
+        run: |
+          SOURCE_DATE_EPOCH="$(git log -1 --pretty=%ct)"
+          export SOURCE_DATE_EPOCH
+          uv build --no-sources
 
       - name: Report status
         if: failure()

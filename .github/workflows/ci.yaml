@@ -408,8 +408,15 @@ jobs:
         with:
           enable-cache: false
 
+      # With SOURCE_DATE_EPOCH, the files in the wheel carry the date of the
+      # commit and not the time of the build, so two builds of one commit
+      # with the same build tools give an identical wheel. setuptools does
+      # not apply it to the sdist.
       - name: Build the package
-        run: uv build --no-sources
+        run: |
+          SOURCE_DATE_EPOCH="$(git log -1 --pretty=%ct)"
+          export SOURCE_DATE_EPOCH
+          uv build --no-sources
 
       # The web assets are built by webpack rather than committed, so confirm
       # that they are in the wheel a release publishes.
