@@ -91,6 +91,8 @@ nox = [
 lint = [
     "prek",
     "ruff",
+    # The uv release that uv.lock pins here is also the one that the GitHub
+    # Actions workflows install: setup-uv reads its version from uv.lock.
     "uv",
 ]
 test = [
@@ -128,6 +130,21 @@ vale = [
     # docutils supplies rst2html, which Vale shells out to for parsing RST.
     "docutils",
 ]
+build = [
+    # The requirements of [build-system], repeated here so that uv.lock pins
+    # them with hashes. The release build in GitHub Actions (the test-package
+    # job) and nox -s packaging accept only the versions pinned here. Keep
+    # this list the same as build-system.requires.
+    "setuptools>=61",
+    "wheel",
+    "setuptools_scm[toml]>=6.2",
+]
+packaging = [
+    # Checks on the built sdist and wheel (nox -s packaging and the packaging
+    # jobs in GitHub Actions), pinned through uv.lock.
+    "check-wheel-contents",
+    "twine",
+]
 dev = [
     {include-group = "test"},  # include test dependencies
     {include-group = "typing"},  # include type checking dependencies
@@ -142,6 +159,8 @@ Source = "https://github.com/lsst-sqre/documenteer"
 documenteer = "documenteer.cli:main"
 
 [build-system]
+# Keep in sync with the "build" dependency group, which pins these
+# requirements in uv.lock for the release build.
 requires = ["setuptools>=61", "wheel", "setuptools_scm[toml]>=6.2"]
 build-backend = 'setuptools.build_meta'
 
@@ -153,6 +172,11 @@ build-backend = 'setuptools.build_meta'
 # auto-discovery finds only `documenteer`.
 where = ["src"]
 include = ["documenteer*", "sphinx_diagrams*"]
+
+[tool.check-wheel-contents]
+# The wheel ships two top-level packages on purpose (see the package
+# discovery above), which check-wheel-contents otherwise reports as W009.
+toplevel = ["documenteer", "sphinx_diagrams"]
 
 [tool.black]
 # Black configuration is maintained for blacken-docs

@@ -9,30 +9,31 @@ name: Periodic CI
     - cron: "0 12 * * 1"
   workflow_dispatch: {}
 
+# Jobs get a read-only token by default. A job that needs more declares it.
+# The jobs that run `npm ci` add packages: read, which lets the token download
+# @lsst-sqre/rubin-style-dictionary from GitHub Packages.
+permissions:
+  contents: read
+
 jobs:
+  # The lint hooks use neither the npm packages nor the built web assets
+  # (prettier runs from the environment that prek sets up for its hook), so
+  # this job installs no npm packages and needs no access to GitHub Packages.
   lint:
     runs-on: ubuntu-latest
+
     steps:
-      - uses: actions/checkout@v7
-
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          cache: 'npm'
-          node-version-file: '.nvmrc'
+          persist-credentials: false
 
-      - name: Authenticate GitHub Packages
-        run: |
-          echo "//npm.pkg.github.com/:_authToken=${NPM_PKG_TOKEN}" > ~/.npmrc
-        env:
-          NPM_PKG_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: npm ci and build
-        run: |
-          npm ci
-          npm run build
-
+      # Every job installs the uv release that uv.lock pins (uv is in the
+      # "lint" dependency group), not the newest release. A new uv release
+      # reaches these workflows only through an update of uv.lock.
       - name: Install uv
-        uses: astral-sh/setup-uv@v10.3.3
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version-file: uv.lock
 
       # uv reads the canonical Python version from .python-version, so nox and
       # its unparametrized sessions (lint, docs, ...) run on that interpreter.
@@ -41,7 +42,7 @@ jobs:
 
       - name: Report status
         if: failure()
-        uses: ravsamhq/notify-slack-action@v2
+        uses: ravsamhq/notify-slack-action@be814b201e233b2dc673608aa46e5447c8ab13f2 # 2.5.0
         with:
           status: ${{ job.status }}
           notify_when: "failure"
@@ -51,6 +52,9 @@ jobs:
 
   test:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
 
     strategy:
       # Let every cell finish so one broken Python x Sphinx combination
@@ -74,30 +78,35 @@ jobs:
             sphinx-version: "dev"
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0 # full history for setuptools_scm
+          persist-credentials: false
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: '.nvmrc'
 
-      - name: Authenticate GitHub Packages
+      # The token is only needed to download packages, so it is removed
+      # again before the steps that run the installed packages.
+      - name: Install npm packages
         run: |
           echo "//npm.pkg.github.com/:_authToken=${NPM_PKG_TOKEN}" > ~/.npmrc
+          npm ci --ignore-scripts
+          rm ~/.npmrc
         env:
           NPM_PKG_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: npm ci and build
-        run: |
-          npm ci
-          npm run build
+      - name: Build the web assets
+        run: npm run build
 
       - name: Setup Graphviz
-        uses: ts-graphviz/setup-graphviz@v2
+        uses: ts-graphviz/setup-graphviz@6005aebc0168bb7f1c4b55f1e611648e57fb15d0 # v2.0.3
 
       - name: Install uv
-        uses: astral-sh/setup-uv@v10.3.3
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version-file: uv.lock
 
       # The canonical development Python (.python-version) identifies the
       # matrix cells that upload the demo builds below.
@@ -108,9 +117,12 @@ jobs:
       - name: Run nox
         run: >
           uv run --only-group=nox nox
-          -s "test-${{ matrix.python-version }}(sphinx='${{ matrix.sphinx-version }}')"
-          "typing-${{ matrix.python-version }}(sphinx='${{ matrix.sphinx-version }}')"
-          "demo-${{ matrix.python-version }}(sphinx='${{ matrix.sphinx-version }}')"
+          -s "test-${MATRIX_PYTHON}(sphinx='${MATRIX_SPHINX}')"
+          "typing-${MATRIX_PYTHON}(sphinx='${MATRIX_SPHINX}')"
+          "demo-${MATRIX_PYTHON}(sphinx='${MATRIX_SPHINX}')"
+        env:
+          MATRIX_PYTHON: ${{ matrix.python-version }}
+          MATRIX_SPHINX: ${{ matrix.sphinx-version }}
 
       # Stage the demo technote builds into a flat layout so reviewers get
       # demo-artifact/<name>/index.html instead of digging through _build/html.
@@ -133,7 +145,7 @@ jobs:
       # matrix's current stable Sphinx moves past '9'.
       - name: Upload demo builds
         if: always() && matrix.python-version == steps.python.outputs.version && (matrix.sphinx-version == '9' || matrix.sphinx-version == 'dev')
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: demo-technotes-sphinx${{ matrix.sphinx-version }}
           path: demo-artifact
@@ -142,7 +154,7 @@ jobs:
 
       - name: Report status
         if: failure()
-        uses: ravsamhq/notify-slack-action@v2
+        uses: ravsamhq/notify-slack-action@be814b201e233b2dc673608aa46e5447c8ab13f2 # 2.5.0
         with:
           status: ${{ job.status }}
           notify_when: "failure"
@@ -152,33 +164,41 @@ jobs:
 
   docs:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0 # full history for setuptools_scm
+          persist-credentials: false
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           cache: 'npm'
           node-version-file: '.nvmrc'
 
-      - name: Authenticate GitHub Packages
+      # The token is only needed to download packages, so it is removed
+      # again before the steps that run the installed packages.
+      - name: Install npm packages
         run: |
           echo "//npm.pkg.github.com/:_authToken=${NPM_PKG_TOKEN}" > ~/.npmrc
+          npm ci --ignore-scripts
+          rm ~/.npmrc
         env:
           NPM_PKG_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: npm ci and build
-        run: |
-          npm ci
-          npm run build
+      - name: Build the web assets
+        run: npm run build
 
       - name: Setup Graphviz
-        uses: ts-graphviz/setup-graphviz@v2
+        uses: ts-graphviz/setup-graphviz@6005aebc0168bb7f1c4b55f1e611648e57fb15d0 # v2.0.3
 
       - name: Install uv
-        uses: astral-sh/setup-uv@v10.3.3
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version-file: uv.lock
 
       - name: Run nox
         run: uv run --only-group=nox nox -s docs docs-linkcheck
@@ -187,7 +207,7 @@ jobs:
 
       - name: Report status
         if: failure()
-        uses: ravsamhq/notify-slack-action@v2
+        uses: ravsamhq/notify-slack-action@be814b201e233b2dc673608aa46e5447c8ab13f2 # 2.5.0
         with:
           status: ${{ job.status }}
           notify_when: "failure"
@@ -203,16 +223,20 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Install uv
-        uses: astral-sh/setup-uv@v10.3.3
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version-file: uv.lock
 
       - name: Run Vale over the documentation
         run: uv run --only-group=nox nox -s vale | tee vale-report.txt
 
       - name: Upload Vale report
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: vale-report
           path: vale-report.txt
@@ -221,35 +245,60 @@ jobs:
 
   pypi:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0 # full history for setuptools_scm
+          persist-credentials: false
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: '.nvmrc'
 
-      - name: Authenticate GitHub Packages
+      # The token is only needed to download packages, so it is removed
+      # again before the steps that run the installed packages.
+      - name: Install npm packages
         run: |
           echo "//npm.pkg.github.com/:_authToken=${NPM_PKG_TOKEN}" > ~/.npmrc
+          npm ci --ignore-scripts
+          rm ~/.npmrc
         env:
           NPM_PKG_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: npm ci and build
-        run: |
-          npm ci
-          npm run build
+      - name: Build the web assets
+        run: npm run build
 
-      - name: Build and publish
-        uses: lsst-sqre/build-and-publish-to-pypi@v3
+      - name: Install uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
-          upload: false
+          enable-cache: false
+          version-file: uv.lock
+
+      # This is the build of the test-package job of ci.yaml, except that it
+      # uses the newest releases of the build tools and not the versions
+      # pinned in uv.lock. It gives early notice when a new setuptools or
+      # setuptools_scm release breaks the build, which anyone who builds from
+      # the sdist would run into as well.
+      - name: Build the package
+        run: |
+          SOURCE_DATE_EPOCH="$(git log -1 --pretty=%ct)"
+          export SOURCE_DATE_EPOCH
+          uv build --no-sources
+
+      # The same checks as in the test-package job of ci.yaml.
+      - name: Check the contents of the wheel
+        run: uv run --locked --only-group=packaging check-wheel-contents dist/*.whl
+
+      - name: Check the package metadata and README
+        run: uv run --locked --only-group=packaging twine check --strict dist/*
 
       - name: Report status
         if: failure()
-        uses: ravsamhq/notify-slack-action@v2
+        uses: ravsamhq/notify-slack-action@be814b201e233b2dc673608aa46e5447c8ab13f2 # 2.5.0
         with:
           status: ${{ job.status }}
           notify_when: "failure"

@@ -206,14 +206,41 @@ def demo(session: nox.Session, sphinx: str) -> None:
         )
 
 
-@nox.session(name="packaging")
+@session(
+    name="packaging", uv_only_groups=["packaging"], uv_no_install_project=True
+)
 def packaging(session: nox.Session) -> None:
-    """Check the PyPI package build with twine."""
+    """Build the PyPI package and check it.
+
+    The build and the checks are the ones that the ``test-package`` job in
+    GitHub Actions runs for a release. The build accepts only the build
+    tools that uv.lock pins through the ``build`` dependency group.
+    """
     if Path("dist").exists():
         shutil.rmtree("dist")
-    session.install("build", "twine")
-    session.run("python", "-m", "build")
-    session.run("twine", "check", *[str(p) for p in Path("dist").glob("*")])
+    constraints = Path(session.create_tmp()) / "build-constraints.txt"
+    session.run(
+        "uv",
+        "export",
+        "--locked",
+        "--only-group=build",
+        "--format=requirements-txt",
+        f"--output-file={constraints}",
+        external=True,
+        silent=True,
+    )
+    session.run(
+        "uv",
+        "build",
+        "--no-sources",
+        "--require-hashes",
+        f"--build-constraints={constraints}",
+        external=True,
+    )
+    wheels = [str(p) for p in Path("dist").glob("*.whl")]
+    sdists = [str(p) for p in Path("dist").glob("*.tar.gz")]
+    session.run("check-wheel-contents", *wheels)
+    session.run("twine", "check", "--strict", *wheels, *sdists)
 
 
 @nox.session(name="scriv-create")
