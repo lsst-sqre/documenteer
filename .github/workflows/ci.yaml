@@ -22,34 +22,16 @@ permissions:
   contents: read
 
 jobs:
+  # The lint hooks use neither the npm packages nor the built web assets
+  # (prettier runs from the environment that prek sets up for its hook), so
+  # this job installs no npm packages and needs no access to GitHub Packages.
   lint:
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      packages: read
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          cache: 'npm'
-          node-version-file: '.nvmrc'
-
-      # The token is only needed to download packages, so it is removed
-      # again before the steps that run the installed packages.
-      - name: Install npm packages
-        run: |
-          echo "//npm.pkg.github.com/:_authToken=${NPM_PKG_TOKEN}" > ~/.npmrc
-          npm ci --ignore-scripts
-          rm ~/.npmrc
-        env:
-          NPM_PKG_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Build the web assets
-        run: npm run build
 
       # Every job installs the uv release that uv.lock pins (uv is in the
       # "lint" dependency group), not the newest release. A new uv release
