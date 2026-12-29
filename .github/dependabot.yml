@@ -46,3 +46,21 @@ updates:
       npm:
         patterns:
           - "*"
+  # The "pre-commit" ecosystem updates the hooks in .pre-commit-config.yaml,
+  # which prek runs. It updates the "rev" of each hook repository and the
+  # versions in "additional_dependencies", which "prek autoupdate" leaves
+  # alone.
+  - package-ecosystem: "pre-commit"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+      time: "03:00"
+      timezone: "America/New_York"
+    cooldown:
+      default-days: 7
+    reviewers:
+      - "jonathansick"
+    groups:
+      pre-commit:
+        patterns:
+          - "*"
