@@ -291,6 +291,13 @@ jobs:
           export SOURCE_DATE_EPOCH
           uv build --no-sources
 
+      # The same checks as in the test-package job of ci.yaml.
+      - name: Check the contents of the wheel
+        run: uv run --locked --only-group=packaging check-wheel-contents dist/*.whl
+
+      - name: Check the package metadata and README
+        run: uv run --locked --only-group=packaging twine check --strict dist/*
+
       - name: Report status
         if: failure()
         uses: ravsamhq/notify-slack-action@be814b201e233b2dc673608aa46e5447c8ab13f2 # 2.5.0

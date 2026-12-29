@@ -128,6 +128,12 @@ vale = [
     # docutils supplies rst2html, which Vale shells out to for parsing RST.
     "docutils",
 ]
+packaging = [
+    # Checks on the built sdist and wheel (nox -s packaging and the packaging
+    # jobs in GitHub Actions), pinned through uv.lock.
+    "check-wheel-contents",
+    "twine",
+]
 dev = [
     {include-group = "test"},  # include test dependencies
     {include-group = "typing"},  # include type checking dependencies
@@ -153,6 +159,11 @@ build-backend = 'setuptools.build_meta'
 # auto-discovery finds only `documenteer`.
 where = ["src"]
 include = ["documenteer*", "sphinx_diagrams*"]
+
+[tool.check-wheel-contents]
+# The wheel ships two top-level packages on purpose (see the package
+# discovery above), which check-wheel-contents otherwise reports as W009.
+toplevel = ["documenteer", "sphinx_diagrams"]
 
 [tool.black]
 # Black configuration is maintained for blacken-docs

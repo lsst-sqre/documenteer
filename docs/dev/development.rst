@@ -87,7 +87,7 @@ The available sessions are:
    * - ``demo``
      - Build the demo technote projects as an end-to-end smoke test. Parametrized over Python (``3.12`` through ``3.15``) and Sphinx versions (``8``, ``9``, ``dev``).
    * - ``packaging``
-     - Build the PyPI package and check it with twine.
+     - Build the PyPI package and check it with check-wheel-contents and twine.
    * - ``vale``
      - Lint the documentation prose with Vale (advisory; not in the default set and never blocks). See :doc:`vale`.
 

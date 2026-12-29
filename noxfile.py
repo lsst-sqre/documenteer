@@ -206,14 +206,22 @@ def demo(session: nox.Session, sphinx: str) -> None:
         )
 
 
-@nox.session(name="packaging")
+@session(
+    name="packaging", uv_only_groups=["packaging"], uv_no_install_project=True
+)
 def packaging(session: nox.Session) -> None:
-    """Check the PyPI package build with twine."""
+    """Build the PyPI package and check it.
+
+    The build command and the checks are the ones that the packaging jobs
+    in GitHub Actions run.
+    """
     if Path("dist").exists():
         shutil.rmtree("dist")
-    session.install("build", "twine")
-    session.run("python", "-m", "build")
-    session.run("twine", "check", *[str(p) for p in Path("dist").glob("*")])
+    session.run("uv", "build", "--no-sources", external=True)
+    wheels = [str(p) for p in Path("dist").glob("*.whl")]
+    sdists = [str(p) for p in Path("dist").glob("*.tar.gz")]
+    session.run("check-wheel-contents", *wheels)
+    session.run("twine", "check", "--strict", *wheels, *sdists)
 
 
 @nox.session(name="scriv-create")
