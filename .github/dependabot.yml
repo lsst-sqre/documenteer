@@ -14,7 +14,12 @@ updates:
       github-actions:
         patterns:
           - "*"
-  - package-ecosystem: "pip"
+  # The "uv" ecosystem updates pyproject.toml and uv.lock together. The "pip"
+  # ecosystem changes only pyproject.toml, which leaves uv.lock out of date.
+  # These updates cover the dependencies that pyproject.toml names. A package
+  # that is only in uv.lock changes with a security update or with
+  # "make update-deps".
+  - package-ecosystem: "uv"
     directory: "/"
     versioning-strategy: "increase-if-necessary"
     schedule:
@@ -26,7 +31,7 @@ updates:
     reviewers:
       - "jonathansick"
     groups:
-      pip:
+      uv:
         patterns:
           - "*"
   - package-ecosystem: "npm"
