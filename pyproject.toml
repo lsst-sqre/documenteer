@@ -128,6 +128,15 @@ vale = [
     # docutils supplies rst2html, which Vale shells out to for parsing RST.
     "docutils",
 ]
+build = [
+    # The requirements of [build-system], repeated here so that uv.lock pins
+    # them with hashes. The release build in GitHub Actions (the test-package
+    # job) and nox -s packaging accept only the versions pinned here. Keep
+    # this list the same as build-system.requires.
+    "setuptools>=61",
+    "wheel",
+    "setuptools_scm[toml]>=6.2",
+]
 packaging = [
     # Checks on the built sdist and wheel (nox -s packaging and the packaging
     # jobs in GitHub Actions), pinned through uv.lock.
@@ -148,6 +157,8 @@ Source = "https://github.com/lsst-sqre/documenteer"
 documenteer = "documenteer.cli:main"
 
 [build-system]
+# Keep in sync with the "build" dependency group, which pins these
+# requirements in uv.lock for the release build.
 requires = ["setuptools>=61", "wheel", "setuptools_scm[toml]>=6.2"]
 build-backend = 'setuptools.build_meta'
 

@@ -284,7 +284,11 @@ jobs:
         with:
           enable-cache: false
 
-      # The same build as in the test-package job of ci.yaml.
+      # This is the build of the test-package job of ci.yaml, except that it
+      # uses the newest releases of the build tools and not the versions
+      # pinned in uv.lock. It gives early notice when a new setuptools or
+      # setuptools_scm release breaks the build, which anyone who builds from
+      # the sdist would run into as well.
       - name: Build the package
         run: |
           SOURCE_DATE_EPOCH="$(git log -1 --pretty=%ct)"

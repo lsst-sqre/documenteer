@@ -408,6 +408,16 @@ jobs:
         with:
           enable-cache: false
 
+      # The build tools (setuptools, setuptools_scm, wheel and what they
+      # depend on) are pinned with hashes in uv.lock through the "build"
+      # dependency group. This step writes those pins to a constraints file,
+      # and the build below fails if it needs a package that is not pinned
+      # there or whose hash differs.
+      - name: Write the build constraints
+        run: >
+          uv export --locked --only-group=build --format=requirements-txt
+          --output-file="${RUNNER_TEMP}/build-constraints.txt"
+
       # With SOURCE_DATE_EPOCH, the files in the wheel carry the date of the
       # commit and not the time of the build, so two builds of one commit
       # with the same build tools give an identical wheel. setuptools does
@@ -416,7 +426,8 @@ jobs:
         run: |
           SOURCE_DATE_EPOCH="$(git log -1 --pretty=%ct)"
           export SOURCE_DATE_EPOCH
-          uv build --no-sources
+          uv build --no-sources --require-hashes \
+            --build-constraints="${RUNNER_TEMP}/build-constraints.txt"
 
       # The web assets are built by webpack rather than committed, so confirm
       # that they are in the wheel a release publishes.
