@@ -45,8 +45,13 @@ jobs:
       - name: Build the web assets
         run: npm run build
 
+      # Every job installs the uv release that uv.lock pins (uv is in the
+      # "lint" dependency group), not the newest release. A new uv release
+      # reaches these workflows only through an update of uv.lock.
       - name: Install uv
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version-file: uv.lock
 
       # uv reads the canonical Python version from .python-version, so nox and
       # its unparametrized sessions (lint, docs, ...) run on that interpreter.
@@ -118,6 +123,8 @@ jobs:
 
       - name: Install uv
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version-file: uv.lock
 
       # The canonical development Python (.python-version) identifies the
       # matrix cells that upload the demo builds below.
@@ -208,6 +215,8 @@ jobs:
 
       - name: Install uv
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version-file: uv.lock
 
       - name: Run nox
         run: uv run --only-group=nox nox -s docs docs-linkcheck
@@ -238,6 +247,8 @@ jobs:
 
       - name: Install uv
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version-file: uv.lock
 
       - name: Run Vale over the documentation
         run: uv run --only-group=nox nox -s vale | tee vale-report.txt
@@ -283,6 +294,7 @@ jobs:
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           enable-cache: false
+          version-file: uv.lock
 
       # This is the build of the test-package job of ci.yaml, except that it
       # uses the newest releases of the build tools and not the versions
